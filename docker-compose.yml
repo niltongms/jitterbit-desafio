@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+
+  # ── Banco de dados ──────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: jitterbit_mongo
+    ports:
+      - '27017:27017'         # expõe para uso com MongoDB Compass localmente
+    volumes:
+      - mongo_data:/data/db   # persiste os dados entre reinicializações
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── API Node.js (backend/) ──────────────────────────────────────────────────
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: jitterbit_api
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./backend/.env
+    environment:
+      # Sobrescreve MONGO_URI para usar o hostname interno do Docker
+      - MONGO_URI=mongodb://mongodb:27017/jitterbit
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  # ── Frontend React (frontend/) ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: jitterbit_frontend
+    ports:
+      - '5173:5173'
+    depends_on:
+      - api
+
+volumes:
+  mongo_data:
