@@ -1,0 +1,3 @@
+# Versão do Node.js gerenciada pelo asdf.
+# Qualquer dev que rode "asdf install" neste repo usará exatamente esta versão.
+nodejs 20.11.0
